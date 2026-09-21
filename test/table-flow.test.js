@@ -34,9 +34,23 @@ test('reload, pause, reduced motion and a new deal never replay an old collectio
   assert.ok(flow.update(next, { now: 100 }));
   assert.equal(flow.update(next, { now: 200, paused: true }), null);
   assert.equal(flow.update(next, { now: 300 }), null, 'resume does not replay');
-  assert.equal(flow.update(snapshot([trick(0), trick(1), trick(2)]), { now: 400, reducedMotion: true }), null);
+  // A freshly completed trick is not a replay: reduced motion shows its static hold, then clears.
+  const reduced = flow.update(snapshot([trick(0), trick(1), trick(2)]), { now: 400, reducedMotion: true });
+  assert.equal(reduced.phase, 'hold');
+  assert.equal(flow.update(snapshot([trick(0), trick(1), trick(2)]), { now: 400 + TRICK_TIMING.hold, reducedMotion: true }), null);
   assert.equal(flow.update(snapshot([], { events: [{ type: 'deal_started', seq: 99 }] }), { now: 500 }), null);
   assert.equal(flow.update(snapshot([trick(0)], { id: 'replacement' }), { now: 600 }), null);
+});
+
+test('reduced motion keeps the completed trick readable, then clears it without flip or collect', () => {
+  const flow = new TrickFlow(), start = snapshot();
+  flow.update(start, { now: 0 });
+  const completed = snapshot([trick(0)]);
+  const view = flow.update(completed, { now: 100, reducedMotion: true });
+  assert.equal(view.phase, 'hold', 'the face-up hold stays so the trick can be read');
+  assert.equal(view.trick.plays.length, 4);
+  assert.equal(flow.update(completed, { now: 100 + TRICK_TIMING.hold - 1, reducedMotion: true }).phase, 'hold');
+  assert.equal(flow.update(completed, { now: 100 + TRICK_TIMING.hold, reducedMotion: true }), null, 'no flip or collect follows');
 });
 
 test('rapid updates coalesce to the latest public trick without an animation backlog', () => {

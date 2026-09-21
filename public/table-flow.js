@@ -18,11 +18,14 @@ export class TrickFlow {
       this.active = { trick: structuredClone(game.tricks.at(-1)), at: now, key: scope + ':' + (count - 1) };
       this.seen = count;
     }
-    if (paused || reducedMotion || hidden) this.active = null;
+    if (paused || hidden) this.active = null;
     if (!this.active) return null;
     const elapsed = Math.max(0, now - this.active.at);
     const { hold, flip, collect } = TRICK_TIMING;
-    if (elapsed >= hold + flip + collect) { this.active = null; return null; }
+    // Reduced motion still shows the face-up hold: skipping the flip and collect
+    // phases must not erase the completed trick before it can be read.
+    const span = reducedMotion ? hold : hold + flip + collect;
+    if (elapsed >= span) { this.active = null; return null; }
     const phase = elapsed < hold ? 'hold' : elapsed < hold + flip ? 'flip' : 'collect';
     const start = phase === 'hold' ? 0 : phase === 'flip' ? hold : hold + flip;
     const duration = TRICK_TIMING[phase];
