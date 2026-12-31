@@ -39,6 +39,12 @@ export function portrait(kind=0) {
     [[3,24,20,6,'#151e2b'],[5,21,16,8,coat],[8,17,10,8,skin],[6,9,14,11,skin],[5,7,15,5,'#292b3b'],[4,6,18,4,coat],[8,2,11,7,coat],[8,12,2,2,'#252233'],[16,12,2,2,'#252233'],[12,16,4,1,'#7c4c4b'],[9,21,7,4,'#e7d8b9'],[13,24,2,5,'#303043']].map(args=>rect(...args)).join('')+'</svg>';
 }
 
+// Phone badges use a fixed coordinate system so browser text inflation cannot
+// move their labels outside the card or coin.
+function indicatorGlyph(label, width, height, baseline, size) {
+  return `<span class="indicator-text">${label}</span><svg class="indicator-glyph" viewBox="0 0 ${width} ${height}" aria-hidden="true"><text x="${width / 2}" y="${baseline}" font-size="${size}" text-anchor="middle">${label}</text></svg>`;
+}
+
 export function pixelSeat(game, index, kind, state, motion) {
   const position=relativePosition(game,index),facts=tableFacts(game),isSelf=index===game.viewer;
   const bidding=game.dealing==='continuous'&&['dealing','closing'].includes(game.phase);
@@ -51,7 +57,7 @@ export function pixelSeat(game, index, kind, state, motion) {
   return `<div class="seat ${position}${isSelf?' self-seat':''}${active?' active':''}${thinking?' thinking':''}" data-key="seat-${index}" data-seat="${index}" aria-label="${escape(seatLabel(game,index)+' · '+kind)}" aria-busy="${!!thinking}">`+
     portrait(isSelf?3:relation===pick('搭档','Partner')?0:position==='west'?1:2)+
     `<span class="seat-name">${title}</span><span class="seat-role" title="${escape(kind)}">${escape(kind)}</span>`+
-    (facts.dealer===index?`<span class="dealer" title="${escape(facts.dealerLabel)}">${pick('庄','D')}</span>`:'')+
+    (facts.dealer===index?`<span class="dealer" title="${escape(facts.dealerLabel)}">${indicatorGlyph(pick('庄','D'),28,28,20,18)}</span>`:'')+
     `<div class="seat-hand"><div class="backs" aria-hidden="true">${cardBack().repeat(Math.min(7,count))}</div><span class="seat-count">${cardCount(count)}${exposed?` <small>+ ${exposed} ${pick('已亮','shown')}</small>`:''}</span></div>`+
     (thinking?`<span class="thinking-dots" aria-label="${pick('思考中','Thinking')}"><i></i><i></i><i></i></span>`:'')+
     '<div class="seat-history">'+(last?.winner===index&&!motion?`<button class="won-marker" data-review-trick="${last.index}">${pick('上一墩','Last trick')} +${last.points}</button>`:'')+'</div></div>';
@@ -61,7 +67,7 @@ export function dealMarkers(game) {
   const facts=tableFacts(game),ownDefends=game.viewer>=0&&facts.dealer!==null&&game.viewer%2===facts.dealer%2;
   const score=game.score?.total??game.attackPoints;
   const kitty=game.trump&&!['bury','rebel'].includes(game.phase)?`<span class="kitty-pocket"><span class="kitty-backs" aria-hidden="true">${cardBack().repeat(3)}</span><span>${pick('底牌 · 8 张','Kitty · 8')}</span></span>`:'';
-  return `<div class="trump-marker" id="dealInfo" role="group" aria-label="${escape(facts.suitLabel+' · '+facts.suitName)}"><div class="trump-tile" data-suit="${facts.suit||'X'}"><strong>${facts.rank===null?'—':rankLabel(facts.rank)}</strong><span>${facts.suit?SYMBOLS[facts.suit]:facts.settled?'◇':'?'}</span></div><span class="trump-copy"><b>${facts.suitName}</b><small>${facts.settled?pick('级牌与王都算主','Level cards and jokers are trump'):facts.suitLabel}</small></span>${kitty}</div>`+
+  return `<div class="trump-marker" id="dealInfo" role="group" aria-label="${escape(facts.suitLabel+' · '+facts.suitName)}"><div class="trump-tile" data-suit="${facts.suit||'X'}"><strong>${indicatorGlyph(facts.rank===null?'—':rankLabel(facts.rank),28,21,16,17)}</strong><span>${indicatorGlyph(facts.suit?SYMBOLS[facts.suit]:facts.settled?'◇':'?',28,21,16,18)}</span></div><span class="trump-copy"><b>${facts.suitName}</b><small>${facts.settled?pick('级牌与王都算主','Level cards and jokers are trump'):facts.suitLabel}</small></span>${kitty}</div>`+
     `<div class="score-ticket ${ownDefends?'defending':'attacking'}" data-target-reached="${score>=80}"><b class="team-role">${facts.dealer===null?pick('等待定庄','Dealer undecided'):game.viewer<0?pick('攻守记分','Team score'):ownDefends?pick('我方 · 防守','WE DEFEND'):pick('我方 · 攻击','WE ATTACK')}</b><span>${game.viewer<0||facts.dealer===null?pick('攻方得分','Attacker points'):ownDefends?pick('对方攻分','Opponent points'):pick('我方攻分','Our points')}</span><strong><span class="score-number">${score}</span> <small>/ 80</small></strong><div class="score-track" aria-hidden="true"><i data-live-style data-score-progress="${Math.min(1,Math.max(0,score/80))}"></i><b></b></div><span>${ownDefends?pick('守住 80 分以下','Keep them below 80'):pick('拿到 80 分上台','Reach 80 to take over')}</span></div>`;
 }
 
