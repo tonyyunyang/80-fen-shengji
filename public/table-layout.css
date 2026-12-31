@@ -307,8 +307,14 @@ controls have their own row. */
 }
 /* The complete logical table is fitted into this viewport, like a game camera. */
 body[data-screen='game'] {
+  height: 100vh;
   height: 100dvh;
+  max-height: var(--game-visual-height, none);
   overflow: hidden;
+}
+body[data-screen='game'] > main,
+.game-screen {
+  height: 100%;
 }
 .game-screen {
   max-width: none;
@@ -420,6 +426,38 @@ body[data-screen='game'] {
 .pixel-game:is([data-layout='phone'],[data-layout='compact']) .burial-guide p {font-size: 11px;}
 .pixel-game:is([data-layout='phone'],[data-layout='compact']) .drop-target {left: 10%;right: 10%;font-size: 15px;}
 .pixel-game:is([data-layout='phone'],[data-layout='compact']) .table-emblem {opacity: .2;}
+/* Keep the phone controls in their own tracks when browser text is larger. */
+.pixel-game[data-layout='phone'] {--north-seat-width: min(126px, 36%);}
+.pixel-game[data-layout='phone'] .game-top {
+  display: grid;grid-template-columns: auto minmax(0,1fr);row-gap: 0;
+}
+.pixel-game[data-layout='phone'] .game-top > div:first-child {display: contents;}
+.pixel-game[data-layout='phone'] .game-top .match-tag {
+  grid-column: 1/-1;grid-row: 2;white-space: normal;
+}
+.pixel-game[data-layout='phone'] .game-tools {min-width: 0;justify-content: flex-end;}
+.pixel-game[data-layout='phone'] .game-tools button,
+.pixel-game[data-layout='phone'] .hand-actions button {white-space: normal;overflow-wrap: anywhere;}
+.pixel-game[data-layout='phone'] :is(.seat.north,.trump-marker,.score-ticket) {
+  top: max(80px,var(--phone-header-bottom,0px));
+}
+.pixel-game[data-layout='phone'] .seat.north {max-width: var(--north-seat-width);}
+.pixel-game[data-layout='phone'] :is(.trump-marker,.score-ticket) {
+  max-width: calc((100% - var(--north-seat-width)) / 2 - 14px);
+}
+.pixel-game[data-layout='phone'] .trump-marker {grid-template-columns: auto minmax(0,1fr);}
+.indicator-glyph {display: none;}
+.pixel-game[data-layout='phone'] :is(.trump-tile,.dealer) .indicator-text {display: none;}
+.pixel-game[data-layout='phone'] .trump-tile {
+  grid-template: repeat(2,minmax(0,1fr)) / minmax(0,1fr);place-content: stretch;
+}
+.pixel-game[data-layout='phone'] .dealer {grid-template: minmax(0,1fr) / minmax(0,1fr);}
+.pixel-game[data-layout='phone'] .indicator-glyph {
+  display: block;width: 100%;height: 100%;fill: currentColor;
+}
+.pixel-game[data-layout='phone'] .score-ticket {min-width: min(75px,25%);overflow-wrap: anywhere;}
+.pixel-game[data-layout='phone'] .hand-footer {grid-template-columns: minmax(min-content,1fr) minmax(0,max-content);}
+.pixel-game[data-layout='phone'] .hand-info {min-width: 0;overflow-wrap: anywhere;}
 .pixel-game[data-layout='compact'] {--table-w: 40px;}
 .pixel-game[data-layout='compact'] .game-top {top: 2px;}
 .pixel-game[data-layout='compact'] .game-top > div:first-child {display: flex;align-items: center;gap: 10px;}

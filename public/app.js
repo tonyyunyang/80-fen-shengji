@@ -829,9 +829,14 @@ function layoutHand() {
   const board = $('cardTable'),
     frame = $('gameArea');
   if (fittingTable || handDrag?.active || !board || !frame || viewMode !== 'game') return;
-  const padding = getComputedStyle(document.body);
-  $('gameView').style.height =
-    Math.max(1, innerHeight - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom)) + 'px';
+  const viewport = window.visualViewport;
+  // Some mobile browsers report a smaller visual viewport when their toolbar is open.
+  // Keep pinch zoom from changing the table's layout.
+  if (viewport?.scale === 1 && viewport.height > 0) {
+    document.body.style.setProperty('--game-visual-height', viewport.height + 'px');
+  } else {
+    document.body.style.removeProperty('--game-visual-height');
+  }
   if (!frame.clientWidth || !frame.clientHeight) return;
   fittingTable = true;
   try {
@@ -843,7 +848,17 @@ function layoutHand() {
     if (mobile) {
       board.style.width = width + 'px';
       board.style.left = '0px';board.style.top = '0px';board.style.transform = 'none';board.dataset.sceneScale = '1';
-      layoutHandCards();layoutTable(height);handHover?.refresh();
+      layoutHandCards();
+      const layout = layoutTable(height);
+      // Very short viewports still need room for the minimum-height table.
+      if (layout?.height > height) {
+        const fit = fitScene(width, height, board.offsetWidth, layout.height);
+        board.style.left = fit.left + 'px';
+        board.style.top = fit.top + 'px';
+        board.style.transform = `scale(${fit.scale})`;
+        board.dataset.sceneScale = String(fit.scale);
+      }
+      handHover?.refresh();
       return;
     }
     const minimumWidth = Math.max(1280, handLayout(33, 1280, appearance.handSize).contentWidth + 44);
@@ -902,6 +917,10 @@ function layoutTable(sceneHeight) {
     probe = $('tableCardSize');
   if (!board || !probe?.offsetWidth) return;
   const mobile = board.dataset.layout !== 'desktop', compact = board.dataset.layout === 'compact';
+  if (mobile && !compact) {
+    const header = board.querySelector('.game-top');
+    board.style.setProperty('--phone-header-bottom', header.offsetTop + header.offsetHeight + 4 + 'px');
+  }
   const north = board.querySelector('.seat.north');
   const sides = [...board.querySelectorAll('.seat.west,.seat.east')],
     panel = board.querySelector('.hand-panel');
